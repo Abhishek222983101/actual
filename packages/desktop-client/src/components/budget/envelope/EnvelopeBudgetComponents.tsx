@@ -512,6 +512,9 @@ export const ExpenseCategoryMonth = memo(function ExpenseCategoryMonth({
           focused={editing}
           width="flex"
           onExpose={() => onEdit(category.id, month)}
+          exposeLabel={t('Edit budgeted amount for {{categoryName}}', {
+            categoryName: category.name,
+          })}
           style={{ ...(editing && { zIndex: 100 }), ...styles.tnum }}
           textAlign="right"
           valueStyle={{

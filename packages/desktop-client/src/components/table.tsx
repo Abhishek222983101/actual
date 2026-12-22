@@ -160,6 +160,12 @@ type CellProps = Omit<ComponentProps<typeof View>, 'children' | 'value'> & {
   value?: string;
   valueStyle?: CSSProperties | null;
   onExpose?: (name: string) => void;
+  /**
+   * Text that tells a screen reader what an unexposed cell with `onExpose`
+   * will edit once activated. The cell is reachable with Tab and behaves as a
+   * button (Enter/Space), announcing this text before its current value.
+   */
+  exposeLabel?: string;
   privacyFilter?: ComponentProps<
     typeof ConditionalPrivacyFilter
   >['privacyFilter'];
@@ -174,6 +180,7 @@ export function Cell({
   textAlign,
   alignItems,
   onExpose,
+  exposeLabel,
   children,
   plain,
   style,
@@ -216,12 +223,30 @@ export function Cell({
           children()
         ) : (
           <View
+            // A click-to-edit cell is also a button for keyboard and screen
+            // reader users: reachable with Tab, activated with Enter/Space.
+            // Cells without `onExpose` stay out of the tab order.
+            role={onExpose ? 'button' : undefined}
+            tabIndex={onExpose ? 0 : undefined}
+            onKeyDown={
+              onExpose
+                ? e => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      onExpose(name);
+                    }
+                  }
+                : undefined
+            }
             style={{
               flexDirection: 'row',
               flex: 1,
               padding: '0 5px',
               alignItems: 'center',
               ...styles.smallText,
+              '&:focus-visible': {
+                boxShadow: 'inset 0 0 0 2px ' + theme.formInputBorderSelected,
+              },
               ...valueStyle,
             }}
             // Can't use click because we only want to expose the cell if
@@ -243,6 +268,9 @@ export function Cell({
                   }
             }
           >
+            {exposeLabel && (
+              <Text style={styles.visuallyHidden}>{exposeLabel}</Text>
+            )}
             {unexposedContent ? (
               unexposedContent({ value, formatter })
             ) : (
@@ -260,6 +288,7 @@ export function Cell({
       plain,
       valueStyle,
       onExpose,
+      exposeLabel,
       name,
       unexposedContent,
       value,
