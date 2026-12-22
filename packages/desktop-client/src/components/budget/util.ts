@@ -64,6 +64,15 @@ export function separateGroups(categoryGroups: CategoryGroupEntity[]) {
   ] as const;
 }
 
+/**
+ * Accessible name for a category's budgeted-amount cell, announced before its
+ * value when the cell is reached by keyboard. Shared by the envelope and
+ * tracking budget tables so the translated string lives in one place.
+ */
+export function budgetedAmountExposeLabel(categoryName: string) {
+  return t('Edit budgeted amount for {{categoryName}}', { categoryName });
+}
+
 export function makeAmountGrey(value: number | string | null): CSSProperties {
   return value === 0 || value === '0' || value === '' || value == null
     ? { color: theme.budgetNumberZero }

@@ -20,7 +20,10 @@ import { t } from 'i18next';
 
 import { BalanceWithCarryover } from '#components/budget/BalanceWithCarryover';
 import { GoalStatus } from '#components/budget/GoalStatus';
-import { makeAmountGrey } from '#components/budget/util';
+import {
+  budgetedAmountExposeLabel,
+  makeAmountGrey,
+} from '#components/budget/util';
 import { NotesButton } from '#components/NotesButton';
 import { CellValue, CellValueText } from '#components/spreadsheet/CellValue';
 import { Field, SheetCell } from '#components/table';
@@ -515,9 +518,7 @@ export const CategoryMonth = memo(function CategoryMonth({
           focused={editing}
           width="flex"
           onExpose={() => onEdit(category.id, month)}
-          exposeLabel={t('Edit budgeted amount for {{categoryName}}', {
-            categoryName: category.name,
-          })}
+          exposeLabel={budgetedAmountExposeLabel(category.name)}
           style={{ ...(editing && { zIndex: 100 }), ...styles.tnum }}
           textAlign="right"
           valueStyle={{
