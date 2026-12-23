@@ -10,9 +10,14 @@ import { useUpdateTagMutation } from '#tags';
 type TagEditorProps = {
   tag: TagEntity;
   ref: RefObject<HTMLButtonElement | null>;
+  'aria-label'?: string;
 };
 
-export const TagEditor = ({ tag, ref }: TagEditorProps) => {
+export const TagEditor = ({
+  tag,
+  ref,
+  'aria-label': ariaLabel,
+}: TagEditorProps) => {
   const getTagCSS = useTagCSS({ ellipsis: true });
   const { mutate: updateTag } = useUpdateTagMutation();
 
@@ -25,7 +30,12 @@ export const TagEditor = ({ tag, ref }: TagEditorProps) => {
         updateTag({ tag: { ...tag, color: color.toString('hex') } });
       }}
     >
-      <Button variant="bare" className={getTagCSS(tag.tag)} ref={ref}>
+      <Button
+        variant="bare"
+        className={getTagCSS(tag.tag)}
+        ref={ref}
+        aria-label={ariaLabel}
+      >
         {formattedTag}
       </Button>
     </ColorPicker>

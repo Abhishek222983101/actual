@@ -1,5 +1,5 @@
 import React from 'react';
-import { MemoryRouter } from 'react-router';
+import { MemoryRouter, useLocation } from 'react-router';
 
 import { initServer } from '@actual-app/core/platform/client/connection';
 import type { TagEntity } from '@actual-app/core/types/models';
@@ -28,6 +28,10 @@ const tags: TagEntity[] = [
 const createRenameTagMock = () =>
   vi.fn(async ({ id }: { id: string; tag: string }) => id);
 
+function LocationPath() {
+  return <div data-testid="location">{useLocation().pathname}</div>;
+}
+
 describe('ManageTags', () => {
   let store: ReturnType<typeof configureTestAppStore>;
   let renameTag: ReturnType<typeof createRenameTagMock>;
@@ -44,6 +48,7 @@ describe('ManageTags', () => {
       <TestProviders store={store} queryClient={queryClient}>
         <MemoryRouter>
           <ManageTags />
+          <LocationPath />
         </MemoryRouter>
       </TestProviders>,
     );
@@ -149,4 +154,58 @@ describe('ManageTags', () => {
     // editing on to the next row's tag field
     expect(screen.queryAllByTestId('tag')).toHaveLength(0);
   });
+
+  it.each([
+    ['Reimbursable', 0, 'Enter', '{Enter}'],
+    ['Reimbursable', 0, 'Space', ' '],
+    ['Work', 1, 'Enter', '{Enter}'],
+    ['Work', 1, 'Space', ' '],
+  ])(
+    'reaches and activates view transactions for #%s by keyboard with %s',
+    async (tagName, rowIndex, _, key) => {
+      const user = userEvent.setup();
+
+      screen.getByRole('button', { name: 'Menu' }).focus();
+      await user.tab();
+      expect(
+        screen.getByRole('button', { name: 'Select all tags' }),
+      ).toHaveFocus();
+      await user.tab();
+      expect(screen.getByRole('grid', { name: 'Tags' })).toHaveFocus();
+
+      await user.keyboard('{Enter}');
+      if (rowIndex > 0) {
+        await user.keyboard('{ArrowDown}');
+      }
+      expect(
+        screen.getByRole('button', { name: `Select tag #${tagName}` }),
+      ).toHaveFocus();
+
+      await user.tab();
+      expect(
+        screen.getByRole('textbox', { name: `Edit tag name for #${tagName}` }),
+      ).toHaveFocus();
+      await user.tab();
+      expect(
+        screen.getByRole('button', { name: `Change color for #${tagName}` }),
+      ).toHaveFocus();
+      await user.tab();
+      expect(
+        screen.getByRole('textbox', {
+          name: `Edit tag description for #${tagName}`,
+        }),
+      ).toHaveFocus();
+      await user.tab();
+
+      const viewTransactions = screen.getByRole('button', {
+        name: `View transactions for #${tagName}`,
+      });
+      expect(viewTransactions).toHaveFocus();
+
+      await user.keyboard(key);
+
+      expect(screen.getByTestId('location')).toHaveTextContent('/accounts');
+      expect(viewTransactions).toHaveFocus();
+    },
+  );
 });

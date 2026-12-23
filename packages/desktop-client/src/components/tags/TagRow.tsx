@@ -183,7 +183,11 @@ export const TagRow = memo(
           />
         ) : (
           <Cell width={250} plain style={{ padding: '5px', display: 'block' }}>
-            <TagEditor tag={tag} ref={colorButtonRef} />
+            <TagEditor
+              tag={tag}
+              ref={colorButtonRef}
+              aria-label={t('Change color for {{name}}', { name: tagName })}
+            />
           </Cell>
         )}
 

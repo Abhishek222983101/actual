@@ -46,4 +46,27 @@ describe('CellButton', () => {
     expect(onSelect).toHaveBeenCalledTimes(1);
     expect(button).toHaveFocus();
   });
+
+  it.each([
+    ['Enter', 'Enter'],
+    ['Space', ' '],
+  ])('handles %s without also activating a parent key handler', (_, key) => {
+    const onSelect = vi.fn();
+    const onParentKeyDown = vi.fn();
+    render(
+      <TestProviders store={createTestAppStore()}>
+        <div onKeyDown={onParentKeyDown}>
+          <CellButton aria-label={label} onSelect={onSelect}>
+            Details
+          </CellButton>
+        </div>
+      </TestProviders>,
+    );
+    const button = screen.getByRole('button', { name: label });
+
+    fireEvent.keyDown(button, { key });
+
+    expect(onSelect).toHaveBeenCalledTimes(1);
+    expect(onParentKeyDown).not.toHaveBeenCalled();
+  });
 });
