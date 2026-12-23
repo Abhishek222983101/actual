@@ -17,6 +17,7 @@ import * as monthUtils from '@actual-app/core/shared/months';
 import { css } from '@emotion/css';
 
 import { BalanceWithCarryover } from '#components/budget/BalanceWithCarryover';
+import { CategoryMonthSpentCell } from '#components/budget/CategoryMonthSpentCell';
 import { makeAmountGrey } from '#components/budget/util';
 import { NotesButton } from '#components/NotesButton';
 import { CellValue, CellValueText } from '#components/spreadsheet/CellValue';
@@ -548,17 +549,10 @@ export const ExpenseCategoryMonth = memo(function ExpenseCategoryMonth({
         />
       </View>
       <Field name="spent" width="flex" style={{ textAlign: 'right' }}>
-        <View
-          data-testid="category-month-spent"
-          onClick={() => onShowActivity(category.id, month)}
-          style={{
-            flexDirection: 'row',
-            alignItems: 'center',
-            justifyContent: showScheduleIndicator
-              ? 'space-between'
-              : 'flex-end',
-            gap: 2,
-          }}
+        <CategoryMonthSpentCell
+          categoryName={category.name}
+          showScheduleIndicator={!!showScheduleIndicator}
+          onShowActivity={() => onShowActivity(category.id, month)}
         >
           {showScheduleIndicator && (
             <View title={description}>
@@ -601,7 +595,7 @@ export const ExpenseCategoryMonth = memo(function ExpenseCategoryMonth({
               />
             )}
           </EnvelopeCellValue>
-        </View>
+        </CategoryMonthSpentCell>
       </Field>
       <Field
         ref={balanceMenuTriggerRef}

@@ -19,6 +19,7 @@ import { css } from '@emotion/css';
 import { t } from 'i18next';
 
 import { BalanceWithCarryover } from '#components/budget/BalanceWithCarryover';
+import { CategoryMonthSpentCell } from '#components/budget/CategoryMonthSpentCell';
 import { GoalStatus } from '#components/budget/GoalStatus';
 import { makeAmountGrey } from '#components/budget/util';
 import { NotesButton } from '#components/NotesButton';
@@ -551,17 +552,10 @@ export const CategoryMonth = memo(function CategoryMonth({
         />
       </View>
       <Field name="spent" width="flex" style={{ textAlign: 'right' }}>
-        <View
-          data-testid="category-month-spent"
-          onClick={() => onShowActivity(category.id, month)}
-          style={{
-            flexDirection: 'row',
-            alignItems: 'center',
-            justifyContent: showScheduleIndicator
-              ? 'space-between'
-              : 'flex-end',
-            gap: 2,
-          }}
+        <CategoryMonthSpentCell
+          categoryName={category.name}
+          showScheduleIndicator={!!showScheduleIndicator}
+          onShowActivity={() => onShowActivity(category.id, month)}
         >
           {showScheduleIndicator && (
             <View title={description}>
@@ -621,7 +615,7 @@ export const CategoryMonth = memo(function CategoryMonth({
               )}
             </TrackingCellValue>
           )}
-        </View>
+        </CategoryMonthSpentCell>
       </Field>
 
       {!category.is_income && (
