@@ -122,34 +122,58 @@ export function SidebarGroup({
         height: 20,
       }}
       ref={triggerRef}
-      onClick={() => {
-        onToggleCollapse(group.id);
-      }}
     >
-      {!dragPreview && (
-        <SvgExpandArrow
-          width={8}
-          height={8}
-          style={{
-            marginRight: 5,
-            marginLeft: 5,
-            flexShrink: 0,
-            transition: 'transform .1s',
-            transform: collapsed ? 'rotate(-90deg)' : '',
-          }}
-        />
-      )}
-      <div
+      <View
+        role="button"
+        tabIndex={0}
+        aria-label={
+          collapsed
+            ? t('Expand {{name}} group', { name: group.name })
+            : t('Collapse {{name}} group', { name: group.name })
+        }
+        aria-expanded={!collapsed}
         style={{
-          textOverflow: 'ellipsis',
-          whiteSpace: 'nowrap',
-          overflow: 'hidden',
+          flexDirection: 'row',
+          alignItems: 'center',
           minWidth: 0,
+          cursor: 'default',
+        }}
+        onClick={() => {
+          onToggleCollapse(group.id);
+        }}
+        onKeyDown={e => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            e.stopPropagation();
+            onToggleCollapse(group.id);
+          }
         }}
       >
-        {dragPreview && <Text style={{ fontWeight: 500 }}>Group: </Text>}
-        {group.name}
-      </div>
+        {!dragPreview && (
+          <SvgExpandArrow
+            width={8}
+            height={8}
+            style={{
+              marginRight: 5,
+              marginLeft: 5,
+              flexShrink: 0,
+              transition: 'transform .1s',
+              transform: collapsed ? 'rotate(-90deg)' : '',
+            }}
+          />
+        )}
+        <div
+          style={{
+            textOverflow: 'ellipsis',
+            whiteSpace: 'nowrap',
+            overflow: 'hidden',
+            minWidth: 0,
+          }}
+        >
+          {dragPreview && <Text style={{ fontWeight: 500 }}>Group: </Text>}
+          {group.name}
+        </div>
+      </View>
       {!dragPreview && (
         <>
           <View style={{ marginLeft: 5, flexShrink: 0 }}>
