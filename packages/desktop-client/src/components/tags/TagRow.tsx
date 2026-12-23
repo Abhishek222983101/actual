@@ -48,6 +48,10 @@ export const TagRow = memo(
     useProperFocus(colorButtonRef, focusedField === 'color');
     const resetButtonRef = useRef(null);
     useProperFocus(resetButtonRef, focusedField === 'select');
+    const viewTransactionsRef = useRef(null);
+    useProperFocus(viewTransactionsRef, focusedField === 'actions');
+
+    const tagName = `#${tag.tag}`;
 
     const triggerRef = useRef(null);
     const navigate = useNavigate();
@@ -86,7 +90,7 @@ export const TagRow = memo(
         {
           field: 'notes',
           op: 'hasTags',
-          value: `#${tag.tag}`,
+          value: tagName,
           type: 'string',
         },
       ];
@@ -149,6 +153,9 @@ export const TagRow = memo(
         <SelectCell
           exposed={hovered || selected || focusedField === 'select'}
           focused={focusedField === 'select'}
+          buttonProps={{
+            'aria-label': t('Select tag {{name}}', { name: tagName }),
+          }}
           onSelect={e => {
             dispatchSelected({
               type: 'select',
@@ -167,6 +174,9 @@ export const TagRow = memo(
             exposed
             value={tag.tag}
             inputProps={{
+              'aria-label': t('Edit tag name for {{name}}', {
+                name: tagName,
+              }),
               onUpdate: onRename,
               onKeyDownCapture: onRenameKeyDown,
             }}
@@ -190,6 +200,9 @@ export const TagRow = memo(
             color: !tag.description ? theme.tableTextLight : undefined,
           }}
           inputProps={{
+            'aria-label': t('Edit tag description for {{name}}', {
+              name: tagName,
+            }),
             value: tag.description || '',
             onUpdate,
             placeholder: t('No description'),
@@ -198,6 +211,10 @@ export const TagRow = memo(
 
         <Cell width="auto" style={{ padding: '0 10px' }} plain>
           <CellButton
+            ref={viewTransactionsRef}
+            aria-label={t('View transactions for {{name}}', {
+              name: tagName,
+            })}
             style={{
               borderRadius: 4,
               padding: '3px 6px',

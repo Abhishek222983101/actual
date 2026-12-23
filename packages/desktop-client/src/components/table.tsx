@@ -1,7 +1,9 @@
 // @ts-strict-ignore
 import React, {
+  createContext,
   forwardRef,
   useCallback,
+  useContext,
   useImperativeHandle,
   useLayoutEffect,
   useMemo,
@@ -526,6 +528,8 @@ export function DeleteCell({ onDelete, style, ...props }: DeleteCellProps) {
   );
 }
 
+const TableNavigatorEditingContext = createContext(false);
+
 type CellButtonProps = {
   children: ReactNode;
   style?: CSSProperties;
@@ -536,6 +540,8 @@ type CellButtonProps = {
   onSelect?: (e) => void;
   onEdit?: () => void;
   className?: string;
+  'aria-label'?: string;
+  'aria-expanded'?: boolean;
 };
 export const CellButton = forwardRef<HTMLDivElement, CellButtonProps>(
   (
@@ -549,19 +555,24 @@ export const CellButton = forwardRef<HTMLDivElement, CellButtonProps>(
       onSelect,
       onEdit,
       className,
+      'aria-label': ariaLabel,
+      'aria-expanded': ariaExpanded,
     },
     ref,
   ) => {
+    const isEditingInTableNavigator = useContext(TableNavigatorEditingContext);
+
     // This represents a cell that acts like a button: it's clickable,
     // focusable, etc. The reason we don't use a button is because the
-    // full behavior is undesirable: we really don't want stuff like
-    // "click is fired when enter is pressed". We have very custom
-    // controls and focus/active states.
+    // full behavior is undesirable: we have very custom controls and
+    // focus/active states. When a table navigator is actively editing a
+    // row, Enter still belongs to the navigator; otherwise Enter and
+    // Space activate the button like a click.
     //
     // Important behavior:
-    // * X/SPACE/etc keys select the button _on key down_ and not on key
-    //   up. This means it instantly selects and if you hold it down it
-    //   will repeatedly select.
+    // * Activation keys fire _on key down_ and not on key up. This means
+    //   it instantly selects and if you hold the key down it will
+    //   repeatedly select.
     // * The cell begins editing on focus. That means if the user does a
     //   mouse down, but moves out of the element and then does mouse
     //   up, it will properly still receive focus & being editing
@@ -569,9 +580,16 @@ export const CellButton = forwardRef<HTMLDivElement, CellButtonProps>(
       <View
         innerRef={ref}
         className={className}
+        role="button"
         tabIndex={0}
+        aria-label={ariaLabel}
+        aria-expanded={ariaExpanded}
+        aria-disabled={disabled || undefined}
         onKeyDown={e => {
-          if (e.key === 'x' || e.key === ' ') {
+          if (e.key === 'Enter' && isEditingInTableNavigator) {
+            return;
+          }
+          if (e.key === 'Enter' || e.key === 'x' || e.key === ' ') {
             e.preventDefault();
             if (!disabled) {
               onSelect?.(e);
@@ -605,12 +623,10 @@ export const CellButton = forwardRef<HTMLDivElement, CellButtonProps>(
               : primary
                 ? theme.buttonPrimaryText
                 : theme.buttonNormalText,
-          ':focus': bare
-            ? null
-            : {
-                outline: 0,
-                boxShadow: `1px 1px 2px ${theme.buttonNormalShadow}`,
-              },
+          ':focus-visible': {
+            outline: `2px solid ${theme.formInputBorderSelected}`,
+            outlineOffset: -2,
+          },
           ...style,
         }}
         onFocus={() => onEdit && onEdit()}
@@ -679,7 +695,7 @@ export function SelectCell({
             backgroundColor: selected
               ? theme.checkboxBackgroundSelected
               : theme.tableBackground,
-            ':focus': {
+            ':focus-visible': {
               border: '1px solid ' + theme.checkboxBorderSelected,
               boxShadow: '0 1px 2px ' + theme.checkboxShadowSelected,
             },
@@ -1238,88 +1254,94 @@ export const Table = forwardRef(
     }
 
     return (
-      <View
-        style={{
-          flex: 1,
-          outline: 'none',
-          overflow: 'hidden',
-          ':focus-visible::after': {
-            content: '""',
-            position: 'absolute',
-            inset: 0,
-            border: `2px solid ${theme.formInputBorderSelected}`,
-            pointerEvents: 'none',
-            zIndex: 201,
-          },
-          ...style,
-        }}
-        tabIndex={0}
-        {...navigatorProps}
-        onKeyDown={onContainerKeyDown}
-        data-testid="table"
+      <TableNavigatorEditingContext.Provider
+        value={hasNavigator && editingId != null}
       >
-        {headers && (
-          <TableHeader
-            height={rowHeight}
-            {...(Array.isArray(headers) ? { headers } : { children: headers })}
-          />
-        )}
         <View
           style={{
-            flex: `1 1 ${rowHeight * Math.max(2, items.length)}px`,
-            backgroundColor,
+            flex: 1,
+            outline: 'none',
+            overflow: 'hidden',
+            ':focus-visible::after': {
+              content: '""',
+              position: 'absolute',
+              inset: 0,
+              border: `2px solid ${theme.formInputBorderSelected}`,
+              pointerEvents: 'none',
+              zIndex: 201,
+            },
+            ...style,
           }}
+          tabIndex={0}
+          {...navigatorProps}
+          onKeyDown={onContainerKeyDown}
+          data-testid="table"
         >
-          {isEmpty ? (
-            getEmptyContent(renderEmpty)
-          ) : (
-            <AutoSizer
-              renderProp={({ width = 0, height = 0 }) => {
-                if (width === 0 || height === 0) {
-                  return null;
-                }
+          {headers && (
+            <TableHeader
+              height={rowHeight}
+              {...(Array.isArray(headers)
+                ? { headers }
+                : { children: headers })}
+            />
+          )}
+          <View
+            style={{
+              flex: `1 1 ${rowHeight * Math.max(2, items.length)}px`,
+              backgroundColor,
+            }}
+          >
+            {isEmpty ? (
+              getEmptyContent(renderEmpty)
+            ) : (
+              <AutoSizer
+                renderProp={({ width = 0, height = 0 }) => {
+                  if (width === 0 || height === 0) {
+                    return null;
+                  }
 
-                return (
-                  <AvoidRefocusScrollProvider>
-                    <FixedSizeList
-                      ref={list}
-                      header={contentHeader}
-                      innerRef={listContainer}
-                      outerRef={scrollContainer}
-                      width={width}
-                      height={height}
-                      renderRow={renderRow}
-                      itemCount={count || items.length}
-                      itemSize={rowHeight - 1}
-                      itemKey={
-                        getItemKey || ((index: number) => items[index].id)
-                      }
-                      indexForKey={key =>
-                        items.findIndex(item => item.id === key)
-                      }
-                      initialScrollOffset={
-                        initialScrollTo.current
-                          ? getScrollOffset(height, initialScrollTo.current)
-                          : 0
-                      }
-                      overscanCount={5}
-                      onItemsRendered={onItemsRendered}
-                      onScroll={onScroll}
-                    />
-                  </AvoidRefocusScrollProvider>
-                );
-              }}
+                  return (
+                    <AvoidRefocusScrollProvider>
+                      <FixedSizeList
+                        ref={list}
+                        header={contentHeader}
+                        innerRef={listContainer}
+                        outerRef={scrollContainer}
+                        width={width}
+                        height={height}
+                        renderRow={renderRow}
+                        itemCount={count || items.length}
+                        itemSize={rowHeight - 1}
+                        itemKey={
+                          getItemKey || ((index: number) => items[index].id)
+                        }
+                        indexForKey={key =>
+                          items.findIndex(item => item.id === key)
+                        }
+                        initialScrollOffset={
+                          initialScrollTo.current
+                            ? getScrollOffset(height, initialScrollTo.current)
+                            : 0
+                        }
+                        overscanCount={5}
+                        onItemsRendered={onItemsRendered}
+                        onScroll={onScroll}
+                      />
+                    </AvoidRefocusScrollProvider>
+                  );
+                }}
+              />
+            )}
+          </View>
+          {hasNavigator && (
+            <View
+              innerRef={focusExit}
+              tabIndex={-1}
+              style={{ outline: 'none' }}
             />
           )}
         </View>
-        {hasNavigator && (
-          <View
-            innerRef={focusExit}
-            tabIndex={-1}
-            style={{ outline: 'none' }}
-          />
-        )}
-      </View>
+      </TableNavigatorEditingContext.Provider>
     );
   },
 ) as <T extends TableItem>(
