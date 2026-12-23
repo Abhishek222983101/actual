@@ -124,4 +124,57 @@ describe('SidebarGroup context menu', () => {
       'delete',
     ]);
   });
+
+  it('toggles collapse with keyboard and exposes an accessible name', async () => {
+    const onToggleCollapse = vi.fn();
+
+    await renderRow(
+      <SidebarGroup
+        group={group}
+        editing={false}
+        collapsed={false}
+        onEdit={vi.fn()}
+        onSave={vi.fn()}
+        onDelete={vi.fn()}
+        onToggleCollapse={onToggleCollapse}
+      />,
+    );
+
+    const toggle = screen.getByRole('button', {
+      name: 'Collapse Usual Expenses group',
+    });
+
+    toggle.focus();
+    expect(toggle).toHaveFocus();
+
+    fireEvent.keyDown(toggle, { key: 'Enter' });
+    expect(onToggleCollapse).toHaveBeenCalledTimes(1);
+    expect(onToggleCollapse).toHaveBeenCalledWith(group.id);
+    expect(toggle).toHaveFocus();
+
+    fireEvent.keyDown(toggle, { key: ' ' });
+    expect(onToggleCollapse).toHaveBeenCalledTimes(2);
+    expect(onToggleCollapse).toHaveBeenLastCalledWith(group.id);
+    expect(toggle).toHaveFocus();
+  });
+
+  it('uses expand label when collapsed', async () => {
+    await renderRow(
+      <SidebarGroup
+        group={group}
+        editing={false}
+        collapsed
+        onEdit={vi.fn()}
+        onSave={vi.fn()}
+        onDelete={vi.fn()}
+        onToggleCollapse={vi.fn()}
+      />,
+    );
+
+    expect(
+      screen.getByRole('button', {
+        name: 'Expand Usual Expenses group',
+      }),
+    ).toBeInTheDocument();
+  });
 });
