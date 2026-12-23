@@ -15,6 +15,9 @@ export function TagsHeader() {
         exposed
         focused={false}
         selected={selectedItems.size > 0}
+        buttonProps={{
+          'aria-label': t('Select all tags'),
+        }}
         onSelect={e =>
           dispatchSelected({ type: 'select-all', isRangeSelect: e.shiftKey })
         }

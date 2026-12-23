@@ -536,6 +536,8 @@ type CellButtonProps = {
   onSelect?: (e) => void;
   onEdit?: () => void;
   className?: string;
+  'aria-label'?: string;
+  'aria-expanded'?: boolean;
 };
 export const CellButton = forwardRef<HTMLDivElement, CellButtonProps>(
   (
@@ -549,19 +551,20 @@ export const CellButton = forwardRef<HTMLDivElement, CellButtonProps>(
       onSelect,
       onEdit,
       className,
+      'aria-label': ariaLabel,
+      'aria-expanded': ariaExpanded,
     },
     ref,
   ) => {
     // This represents a cell that acts like a button: it's clickable,
     // focusable, etc. The reason we don't use a button is because the
-    // full behavior is undesirable: we really don't want stuff like
-    // "click is fired when enter is pressed". We have very custom
-    // controls and focus/active states.
+    // full behavior is undesirable: we have very custom controls and
+    // focus/active states.
     //
     // Important behavior:
-    // * X/SPACE/etc keys select the button _on key down_ and not on key
-    //   up. This means it instantly selects and if you hold it down it
-    //   will repeatedly select.
+    // * Activation keys fire _on key down_ and not on key up. This means
+    //   it instantly selects and if you hold the key down it will
+    //   repeatedly select.
     // * The cell begins editing on focus. That means if the user does a
     //   mouse down, but moves out of the element and then does mouse
     //   up, it will properly still receive focus & being editing
@@ -569,10 +572,15 @@ export const CellButton = forwardRef<HTMLDivElement, CellButtonProps>(
       <View
         innerRef={ref}
         className={className}
+        role="button"
         tabIndex={0}
+        aria-label={ariaLabel}
+        aria-expanded={ariaExpanded}
+        aria-disabled={disabled || undefined}
         onKeyDown={e => {
-          if (e.key === 'x' || e.key === ' ') {
+          if (e.key === 'Enter' || e.key === 'x' || e.key === ' ') {
             e.preventDefault();
+            e.stopPropagation();
             if (!disabled) {
               onSelect?.(e);
             }
@@ -605,12 +613,10 @@ export const CellButton = forwardRef<HTMLDivElement, CellButtonProps>(
               : primary
                 ? theme.buttonPrimaryText
                 : theme.buttonNormalText,
-          ':focus': bare
-            ? null
-            : {
-                outline: 0,
-                boxShadow: `1px 1px 2px ${theme.buttonNormalShadow}`,
-              },
+          ':focus-visible': {
+            outline: `2px solid ${theme.formInputBorderSelected}`,
+            outlineOffset: -2,
+          },
           ...style,
         }}
         onFocus={() => onEdit && onEdit()}
@@ -679,7 +685,7 @@ export function SelectCell({
             backgroundColor: selected
               ? theme.checkboxBackgroundSelected
               : theme.tableBackground,
-            ':focus': {
+            ':focus-visible': {
               border: '1px solid ' + theme.checkboxBorderSelected,
               boxShadow: '0 1px 2px ' + theme.checkboxShadowSelected,
             },
@@ -965,6 +971,7 @@ export type TableProps<T extends TableItem = TableItem> = {
   onKeyDown?: (e: KeyboardEvent) => void;
   isSelected?: (id: T['id']) => boolean;
   saveScrollWidth?: (parent, child) => void;
+  'aria-label'?: string;
 };
 
 export const Table = forwardRef(
@@ -988,6 +995,7 @@ export const Table = forwardRef(
       saveScrollWidth,
       listContainerRef,
       onKeyDown,
+      'aria-label': ariaLabel,
       ...props
     },
     ref,
@@ -1239,6 +1247,8 @@ export const Table = forwardRef(
 
     return (
       <View
+        role={ariaLabel ? 'grid' : undefined}
+        aria-label={ariaLabel}
         style={{
           flex: 1,
           outline: 'none',

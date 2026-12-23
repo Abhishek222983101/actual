@@ -1,4 +1,5 @@
 import React from 'react';
+import { useTranslation } from 'react-i18next';
 
 import { theme } from '@actual-app/components/theme';
 import type { TagEntity } from '@actual-app/core/types/models';
@@ -21,8 +22,11 @@ export function TagsList({
   hoveredTag,
   onHover,
 }: TagsListProps) {
+  const { t } = useTranslation();
+
   return (
     <Table
+      aria-label={t('Tags')}
       navigator={navigator}
       items={tags}
       backgroundColor={theme.tableBackground}

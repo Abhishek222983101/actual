@@ -45,6 +45,7 @@ export function ManageTags() {
     'tag',
     'color',
     'description',
+    'actions',
   ]);
 
   return (
