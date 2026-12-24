@@ -18,7 +18,14 @@ import type { ScheduleEntity } from '@actual-app/core/types/models';
 
 import { FinancialText } from '#components/FinancialText';
 import { PrivacyFilter } from '#components/PrivacyFilter';
-import { Cell, Field, Row, Table, TableHeader } from '#components/table';
+import {
+  Cell,
+  Field,
+  getActivateOnKeyDownHandler,
+  Row,
+  Table,
+  TableHeader,
+} from '#components/table';
 import { DisplayId } from '#components/util/DisplayId';
 import { useAccounts } from '#hooks/useAccounts';
 import { useContextMenu } from '#hooks/useContextMenu';
@@ -45,6 +52,7 @@ type SchedulesTableProps = {
   filter: string;
   allowCompleted: boolean;
   onSelect: (id: ScheduleEntity['id']) => void;
+  selectLabel?: (scheduleName: string) => string;
   style: CSSProperties;
   tableStyle?: CSSProperties;
 } & (
@@ -161,12 +169,14 @@ function ScheduleRow({
   schedule,
   onAction,
   onSelect,
+  selectLabel,
   minimal,
   statuses,
   dateFormat,
 }: {
   schedule: ScheduleEntity;
   dateFormat: string;
+  selectLabel: (scheduleName: string) => string;
 } & Pick<
   SchedulesTableProps,
   'onSelect' | 'onAction' | 'minimal' | 'statuses'
@@ -177,6 +187,8 @@ function ScheduleRow({
   const buttonRef = useRef(null);
 
   const status = statuses.get(schedule.id);
+  const scheduleName = schedule.name ? schedule.name : t('None');
+  const selectSchedule = () => onSelect(schedule.id);
   useContextMenu({
     triggerRef: rowRef,
     items: !minimal
@@ -223,7 +235,7 @@ function ScheduleRow({
       ref={rowRef}
       height={ROW_HEIGHT}
       inset={15}
-      onClick={() => onSelect(schedule.id)}
+      onClick={selectSchedule}
       style={{
         cursor: 'pointer',
         backgroundColor: theme.tableBackground,
@@ -231,7 +243,24 @@ function ScheduleRow({
         ':hover': { backgroundColor: theme.tableRowBackgroundHover },
       }}
     >
-      <Field width="flex" name="name">
+      <Field
+        width="flex"
+        name="name"
+        role="button"
+        tabIndex={0}
+        aria-label={selectLabel(scheduleName)}
+        onClick={event => {
+          event.stopPropagation();
+          selectSchedule();
+        }}
+        onKeyDown={getActivateOnKeyDownHandler(selectSchedule)}
+        style={{
+          '&:focus-visible': {
+            outline: `2px solid ${theme.formInputBorderSelected}`,
+            outlineOffset: -2,
+          },
+        }}
+      >
         <Text
           style={
             schedule.name == null
@@ -240,7 +269,7 @@ function ScheduleRow({
           }
           title={schedule.name ? schedule.name : ''}
         >
-          {schedule.name ? schedule.name : t('None')}
+          {scheduleName}
         </Text>
       </Field>
       <Field width="flex" name="payee">
@@ -311,12 +340,15 @@ export function SchedulesTable({
   allowCompleted,
   style,
   onSelect,
+  selectLabel,
   onAction,
   tableStyle,
 }: SchedulesTableProps) {
   const { t } = useTranslation();
   const format = useFormat();
 
+  const defaultSelectLabel = (name: string) =>
+    t('Edit schedule for {{name}}', { name });
   const dateFormat = useDateFormat() || 'MM/dd/yyyy';
   const [showCompleted, setShowCompleted] = useState(false);
 
@@ -422,6 +454,7 @@ export function SchedulesTable({
     return (
       <ScheduleRow
         schedule={item as ScheduleEntity}
+        selectLabel={selectLabel ?? defaultSelectLabel}
         {...{ statuses, dateFormat, onSelect, onAction, minimal }}
       />
     );

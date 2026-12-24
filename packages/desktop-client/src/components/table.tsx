@@ -310,6 +310,22 @@ export const Row = forwardRef<HTMLDivElement, RowProps>(function Row(
   );
 });
 
+export function getActivateOnKeyDownHandler(onActivate: () => void) {
+  return (event: KeyboardEvent<HTMLDivElement>) => {
+    if (event.target !== event.currentTarget) {
+      return;
+    }
+
+    if (event.key !== 'Enter' && event.key !== ' ') {
+      return;
+    }
+
+    event.preventDefault();
+    event.stopPropagation();
+    onActivate();
+  };
+}
+
 const inputCellStyle = {
   padding: '5px 3px',
   margin: '0 1px',

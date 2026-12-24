@@ -146,6 +146,7 @@ export function ScheduleLink({
                 void onSelect(id);
                 state.close();
               }}
+              selectLabel={name => t('Link schedule for {{name}}', { name })}
               schedules={schedules}
               statuses={statuses}
               style={null}
